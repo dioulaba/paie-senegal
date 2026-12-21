@@ -122,7 +122,8 @@ nav.toc a{color:var(--f)}
 <ol>
 <li>Rubrique <b>2. Paie de la semaine</b> : indiquez <b>Du (lundi)</b> et <b>Au (dimanche)</b>.</li>
 <li>Cliquez sur <span class="btn">Préparer la semaine</span>.</li>
-<li><b>Importer le pointage (Excel)</b> : choisissez le pointage de la semaine. Le message indique combien de journaliers ont des heures, et signale les noms inconnus.</li>
+<li><b>Importer le pointage (Excel, toute forme)</b> : choisissez le pointage de la semaine, tel que le client vous l'a envoyé. L'application reconnaît seule les formes courantes : une colonne par jour (heures, présence P/X, horaires 7h-15h, entrée et sortie), une ligne par jour, totaux de la semaine, un onglet par journalier. Le message indique combien de journaliers ont des heures et signale les noms inconnus.</li>
+<li>Si la forme n'est pas reconnue, l'écran <b>Lecture du pointage</b> s'ouvre : indiquez la ligne des titres, la colonne des noms et les colonnes des jours, vérifiez le résultat affiché, puis <b>Importer avec ce réglage</b>. Le réglage est mémorisé pour ce client. Le bouton <b>Régler la lecture du pointage</b> rouvre cet écran à tout moment.</li>
 <li><b>Importer le suivi des chaussures</b> : l'application prend la ligne de la semaine (ex. « 2026-50 ») et rapproche les noms.</li>
 </ol>
 <img src="guide/06-journaliers-semaine.jpg" alt="Paie de la semaine">
@@ -169,6 +170,7 @@ nav.toc a{color:var(--f)}
 <tr><th>Problème</th><th>Solution</th></tr>
 <tr><td>« Noms inconnus » après l'import du pointage</td><td>La personne n'est pas dans l'effectif, ou son nom est écrit différemment. Corrigez l'effectif puis réimportez le pointage.</td></tr>
 <tr><td>Le sursalaire horaire n'est pas le bon</td><td>Vérifiez la colonne sursalaire dans l'effectif (ex. 419 ou 427 par jour) et les <b>heures par jour</b> dans Paramètres (ex. 6,67).</td></tr>
+<tr><td>Des heures sup. apparaissent alors que le pointage ne donne qu'un total d'heures</td><td>Les heures au-delà de la journée normale sont comptées en heures sup. (15 % jusqu'à 8 h dans la semaine, puis 40 % ; 60 % le dimanche). Corrigez si besoin dans « Détail par jour ».</td></tr>
 <tr><td>Un total différent de votre journal</td><td>Vérifiez la marge (Paramètres), le taux CSS accidents du travail et la cantine de chaque journalier.</td></tr>
 <tr><td>Un bouton est grisé</td><td>Préparez d'abord la période (bouton <b>Préparer…</b>), puis enregistrez.</td></tr>
 <tr><td>Je ne vois pas la dernière mise à jour</td><td>Rechargez la page (touche <b>F5</b>, ou <b>Ctrl + F5</b>).</td></tr>

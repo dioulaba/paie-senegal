@@ -415,9 +415,21 @@ body.pvo{overflow:hidden}
     <label style="min-width:170px">Du (lundi)<input id="jm-du" type="date"></label>
     <label style="min-width:170px">Au (dimanche)<input id="jm-au" type="date"></label>
     <button type="button" class="p" id="jm-prep">Préparer la semaine</button>
-    <label class="note" style="display:inline-block">Importer le pointage (Excel)<input id="jm-xin" type="file" accept=".xlsx,.xls"></label>
+    <label class="note" style="display:inline-block">Importer le pointage (Excel, toute forme)<input id="jm-xin" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv"></label>
+    <button type="button" class="l" id="jm-ptadj">Régler la lecture du pointage</button>
     <button type="button" class="l" id="jm-xout" disabled>Modèle de pointage de la semaine</button>
     <label class="note" style="display:inline-block">Importer le suivi des chaussures (Excel, ligne de la semaine)<input id="jm-chin" type="file" accept=".xlsx,.xls"></label>
+  </div>
+  <div id="ptw" hidden style="margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+    <h4 style="margin:0 0 4px">Lecture du pointage</h4>
+    <p class="note" style="margin:0 0 10px">Indiquez où se trouvent les noms et les heures dans ce fichier. Le résultat se met à jour à chaque choix. Le réglage est mémorisé pour ce client : les prochains pointages de même forme seront lus tout seuls.</p>
+    <div class="row" style="align-items:end"><label>Onglet<select id="ptw-sh"></select></label><label style="max-width:150px">Ligne des titres<input id="ptw-hr" type="number" min="1" step="1"></label>
+    <label>Forme du pointage<select id="ptw-lay"><option value="grid">Une ligne par journalier, une colonne par jour</option><option value="long">Une ligne par jour (avec une colonne Date)</option><option value="sum">Totaux de la semaine par journalier</option></select></label></div>
+    <div id="ptw-pv" style="overflow:auto;max-height:280px;margin:10px 0;border:1px solid var(--line);border-radius:8px"></div>
+    <div class="row" id="ptw-f" style="align-items:end"></div>
+    <p class="note" id="ptw-res" style="margin:10px 0"></p>
+    <label style="display:block;margin-bottom:8px"><input type="checkbox" id="ptw-mem" checked> Mémoriser ce réglage pour ce client</label>
+    <div class="row"><button type="button" class="p" id="ptw-ok">Importer avec ce réglage</button><button type="button" id="ptw-no">Fermer</button></div>
   </div>
   <p class="note" id="jm-info" style="margin:8px 0 0"></p>
   <div id="jm-warn"></div>
@@ -2184,10 +2196,10 @@ function jParseSheet(rows){let mat='',nom='';for(const r of rows.slice(0,3))for(
  for(const r of rows){let d='';for(const j of [col.d,1,0])if(j!=null&&!d){const v=r[j];if(v instanceof Date||/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$|^\d{4}-\d{2}-\d{2}/.test(String(v).trim()))d=toISO(v)}if(!d)continue;
   D.push({d,hn:xNum(r[col.hn]),h15:col.h15!=null?xNum(r[col.h15]):0,h40:col.h40!=null?xNum(r[col.h40]):0,h60:col.h60!=null?xNum(r[col.h60]):0,h100:col.h100!=null?xNum(r[col.h100]):0,pz:col.pz!=null?xNum(r[col.pz]):0,pa:col.pa!=null?xNum(r[col.pa]):0,ca:col.ca!=null?xNum(r[col.ca]):null})}
  return{mat,nom,D}}
-$('#jm-xin').addEventListener('change',async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
- try{const B=await readBook(fl),P=B.flatMap(s=>{const lg=jParseLong(s.rows);return lg?lg.map(p=>({s:s.n,...p})):[{s:s.n,...(jParseSheet(s.rows)||{})}]}).filter(p=>p.D&&p.D.length);if(!P.length){toast('Aucun onglet de pointage reconnu (colonnes HN, HS, H Comp. Pause, Nbre panier).');return}
+function jLegacy(B){
+ try{const P=B.flatMap(s=>{const lg=jParseLong(s.rows);return lg?lg.map(p=>({s:s.n,...p})):[{s:s.n,...(jParseSheet(s.rows)||{})}]}).filter(p=>p.D&&p.D.length);if(!P.length)return false;
   const wk={};for(const p of P)for(const d of p.D)if(jWork(d)){const m=jMon(d.d);wk[m]=(wk[m]||0)+1}
-  let du0=Object.keys(wk).sort((x,y)=>wk[y]-wk[x]||y.localeCompare(x))[0];if(!du0){toast('Aucune heure saisie dans ce pointage.');return}const au0=jAdd(du0,6);
+  let du0=Object.keys(wk).sort((x,y)=>wk[y]-wk[x]||y.localeCompare(x))[0];if(!du0){toast('Aucune heure saisie dans ce pointage.');return true}const au0=jAdd(du0,6);
   if(!JM.length||JMK!==du0+'|'+au0){$('#jm-du').value=du0;$('#jm-au').value=au0;jmPrep(du0,au0)}
   let n=0,vide=0;const miss=[];const[du,au]=JMK.split('|');
   for(const p of P){const D=p.D.filter(d=>d.d>=du&&d.d<=au),act=D.some(d=>jWork(d)||num(d.ca));if(!act){vide++;continue}
@@ -2196,7 +2208,217 @@ $('#jm-xin').addEventListener('change',async e=>{const fl=e.target.files[0];e.ta
    for(const d of D){const b=x.days.find(z=>z.d===d.d);if(b){for(const k of JDF)b[k]=num(d[k]);b.ca=num(d.ca)}}
    if(D.some(d=>d.ca!=null)){x.v.cant=D.reduce((t,d)=>t+num(d.ca),0);x.cm=true}else jCantAuto(x);if(x.st==='ok')x.st='md';n++}
   jmDraw();const msg=n+' journalier'+(n>1?'s':'')+' avec des heures repris pour la semaine '+jWeek(du)+(vide?' · '+vide+' onglet'+(vide>1?'s':'')+' sans heure cette semaine ignoré'+(vide>1?'s':''):'')+(miss.length?' · ⚠ '+miss.length+' inconnu'+(miss.length>1?'s':'')+' dans l\'effectif : '+miss.join(', '):'')+'. Vérifiez puis enregistrez.';
-  $('#jm-info').textContent+=' Dernier import : '+msg;toast(msg)}catch(err){toast('Lecture du fichier impossible.')}});
+  $('#jm-info').textContent+=' Dernier import : '+msg;toast(msg);return true}catch(err){return false}}
+/* ---------- pointage de toute forme : détection automatique + réglage mémorisé par client ---------- */
+let PTB=null;
+const ptCol=j=>{let s='';for(j++;j;j=Math.floor((j-1)/26))s=String.fromCharCode(65+(j-1)%26)+s;return s};
+const ptS=v=>v==null||typeof v==='object'?'':String(v).trim();
+const ptTxt=v=>v&&typeof v==='object'?(v.d?dFr(v.d):v.tm!=null?jR2(v.tm)+' h':''):String(v??'').trim();
+async function ptRead(fl){const X=await loadXLSX(),csv=/\.(csv|txt)$/i.test(fl.name),wb=X.read(csv?new TextDecoder().decode(await fl.arrayBuffer()):await fl.arrayBuffer(),csv?{type:'string',raw:true}:{type:'array',cellNF:true});
+ return wb.SheetNames.map(n=>{const ws=wb.Sheets[n];if(!ws||!ws['!ref'])return{n,R:[]};const g=X.utils.decode_range(ws['!ref']),nr=Math.min(g.e.r,4000),nc=Math.min(g.e.c,150),R=[];
+  for(let r=0;r<=nr;r++){const w=[];for(let c=0;c<=nc;c++){const cl=ws[X.utils.encode_cell({r,c})];w.push(cl?ptV(X,cl):'')}R.push(w)}
+  for(const m of ws['!merges']||[]){if(m.s.r>nr||m.s.c>nc)continue;const v=R[m.s.r][m.s.c];if(v==='')continue;for(let r=m.s.r;r<=Math.min(m.e.r,nr);r++)for(let c=m.s.c;c<=Math.min(m.e.c,nc);c++)R[r][c]=v}
+  return{n,R}})}
+function ptV(X,cl){if(cl.t==='n'){const z=String(cl.z||'');if(z&&z!=='General'&&X.SSF.is_date(z)){const v=cl.v,f=z.replace(/"[^"]*"/g,'').replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi,'');if(!/[dy]/i.test(f)||v<1)return{tm:v*24};return{d:new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10)}}return cl.v}
+ if(cl.t==='d'){const d=cl.v instanceof Date?cl.v:new Date(cl.v);return isNaN(d)?'':{d:toISO(d)}}if(cl.t==='b')return cl.v?1:0;if(cl.t==='e')return'';return String(cl.w??cl.v??'').trim()}
+const PTK0=[['mat',/^(mat|matr|matricule|matricules|mle|code|codeagent|codesalarie|codeemploye|id|ident|nmat|nomatricule|nodematricule|matriculeagent)$/],['pren',/^prenoms?$/],
+ ['jours',/^(jours|nbjours|nbrejours|nbdejours|nombredejours|nombrejours|jourstravailles|jourstravaille|joursdepresence|joursdetravail|jt|presence|presences|totaljours|totaljour)$/],
+ ['tot',/^(total|totaux|totalheures|totalh|totalhrs|heures|nbheures|nbreheures|nbdheures|nombredheures|nombreheures|heurestravaillees|htravaillees|heurestravail|hrs|duree|dureetravail|tempsdetravail|tempstravail|totalsemaine|heurestotales|totaldesheures|hrstotal|volumehoraire|totalheurestravaillees)$/],
+ ['date',/^(date|jour|journee|datejour|datedujour|datepointage)$/],
+ ['en',/^(entree|entrees|arrivee|heurearrivee|heuredarrivee|heureentree|heuredentree|hentree|harrivee|hdarrivee|debut|heuredebut|hdebut|in|pointageentree|entreematin|entreeam|entree1|entreesoir|entreeapm|entree2|arriveematin|arriveeam|reprise)$/],
+ ['so',/^(sortie|sorties|depart|heuredepart|heurededepart|heuresortie|heuredesortie|hsortie|hdepart|hdedepart|fin|heurefin|hfin|out|pointagesortie|sortiematin|sortieam|sortie1|sortiesoir|sortieapm|sortie2|departmidi|departsoir)$/],
+ ['hn',/^(hn|heuresnormales|heuresnormale|heurenormale|hnormales|hrsnormales|hnorm|hnormale|heuresordinaires|hord)$/],
+ ['h15',/^(hs15|hsup15|heuressup15|hs015|maj15|heuressupplementaires15)/],['h40',/^(hs40|hsup40|heuressup40|hs040|maj40|heuressupplementaires40)/],['h60',/^(hs60|hsup60|heuressup60|hs060|maj60|heuressupplementaires60|hnuit|heuresdenuit)/],['h100',/^(hs100|hsup100|heuressup100|maj100|heuressupplementaires100|hdimanche|heuresdimanche|hferie|heuresferiees)/],
+ ['hs',/^(hs|hsup|hsupp|heuressup|heuressupp|heuressupplementaires|heuresupplementaire|supplementaires|heuresupp|totalhs|nbhs)$/],['pz',/pause/],['pa',/panier/],['ca',/(cantine|repas|restauration)/],
+ ['nom',/^(nom(?!b)|noms|employe|salarie|agent|journalier|ouvrier|personnel|intervenant|travailleur|name|beneficiaire|identite|designation|collaborateur|prenomsetnom|prenometnom|prenomnom)/]];
+const ptKey=v=>{const h=normH(ptS(v));if(!h)return'';for(const[k,re]of PTK0)if(re.test(h))return k;return''};
+const PTW={lundi:1,mardi:2,mercredi:3,jeudi:4,vendredi:5,samedi:6,dimanche:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6,dim:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sunday:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6,sun:0};
+function ptDay(v){if(v&&typeof v==='object')return v.d?{d:v.d}:null;if(typeof v==='number')return Number.isInteger(v)&&v>=1&&v<=31?{n:v}:null;
+ const s=String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(!s||s.length>40)return null;
+ let m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){const d=toISO(m[0]);return d?{d}:null}
+ m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return{d:m[0]};
+ const w0=s.match(/^([a-z]+)\.?/),w=w0&&Object.hasOwn(PTW,w0[1])?PTW[w0[1]]:null;
+ m=s.match(/(\d{1,2})[\/.-](\d{1,2})/);if(m)return{dm:[+m[1],+m[2]],w};
+ m=s.match(/^j(?:our)?\s*(\d)$/);if(m)return{i:+m[1]-1};
+ if(w!=null){const n=s.match(/(\d{1,2})/);return n?{w,n:+n[1]}:{w}}
+ if(/^\d{1,2}$/.test(s)&&+s>=1&&+s<=31)return{n:+s};if(/^[lmjvsd]$/.test(s))return{c:s};return null}
+const ptStrong=l=>l&&(l.d||l.dm||l.i!=null||l.w!=null);
+function ptDayCols(row,K){const L=(row||[]).map((v,j)=>K&&['mat','nom','pren'].includes(K[j])?null:ptDay(v)),out=[];
+ L.forEach((l,j)=>{if(ptStrong(l))out.push({c:j,l})});if(out.length)return out;
+ let run=[];const flush=()=>{if(new Set(run.map(x=>x.l.n)).size>=4)out.push(...run);run=[]};
+ L.forEach((l,j)=>{if(l&&l.n!=null){const p=run[run.length-1];if(!p||l.n===p.l.n||l.n===p.l.n+1||(p.l.n>=28&&l.n===1))run.push({c:j,l});else{flush();run.push({c:j,l})}}else flush()});flush();
+ if(!out.length){const S=L.map(l=>l&&l.c?l.c:'.').join(''),m=S.indexOf('lmmjv');if(m>=0)for(let k=0;k<7&&'lmmjvsd'[k]===S[m+k];k++)out.push({c:m+k,l:{i:k}})}
+ return out}
+const ptIsoMon=(y,w)=>jAdd(jMon(y+'-01-04'),(w-1)*7);
+const jDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+function ptBase(R,upto){const D=[];let wk=null;for(let r=0;r<=Math.min(upto,R.length-1);r++)for(const v of R[r]||[]){if(v&&typeof v==='object'&&v.d){D.push(v.d);continue}const s=ptS(v);if(!s)continue;
+  for(const m of s.matchAll(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/g)){const d=toISO(m[0]);if(d)D.push(d)}
+  const w=s.match(/(?:semaine|sem\.?)\s*(?:n[°o]\s*)?(\d{1,2})\b\D{0,12}(20\d\d)?|\b(20\d\d)\s*[-\/]\s*s?(\d{1,2})\b(?![-\/]\d)/i);
+  if(w&&!wk){const n=+(w[1]||w[4]),y=+(w[2]||w[3]||String(new Date().getFullYear()));if(n>=1&&n<=53)wk=ptIsoMon(y,n)}}
+ return D.length?jMon(D.sort()[0]):wk}
+function ptRes(L,base){return L.map(l=>{if(!l)return'';if(l.d)return l.d;if(!base)return'';
+ if(l.dm){const[dd,mm]=l.dm,y=+base.slice(0,4);let best='';for(const yy of [y-1,y,y+1]){const s=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');if(!toISO(s))continue;if(!best||Math.abs(jDiff(s,base))<Math.abs(jDiff(best,base)))best=s}return best}
+ if(l.i!=null)return jAdd(base,l.i);if(l.n!=null){for(const k of [0,1,2,3,4,5,6,-1,-2,-3,-4,-5,-6,7,8,9,10,11,12,13]){const s=jAdd(base,k);if(+s.slice(8)===l.n)return s}return''}
+ if(l.w!=null)return jAdd(base,(l.w+6)%7);return''})}
+function ptSig(R,hr){return(R[hr]||[]).map(v=>ptDay(v)?'':normH(ptS(v)).slice(0,14)).join('|').replace(/\|+$/,'')}
+function ptDetect(R){const lim=Math.min(R.length,30);let best=null;
+ for(let r=0;r<lim;r++){const K=(R[r]||[]).map(ptKey);if(!K.includes('nom')&&!K.includes('mat'))continue;let sc=10+K.filter(Boolean).length;
+  for(const rr of [r-1,r,r+1])if(rr>=0&&R[rr]){const c=ptDayCols(R[rr],K).length;if(c>=2)sc+=c*.5}if(!best||sc>best.sc)best={r,sc}}
+ if(!best)return null;const hr=best.r,K=R[hr].map(ptKey);let dr=-1,DC=[];
+ for(const rr of [hr,hr-1,hr+1]){if(rr<0||!R[rr])continue;const c=ptDayCols(R[rr],K);if(c.length>=2&&c.length>DC.length){DC=c;dr=rr}}
+ const SUB=['en','so','hn','hs','tot','h15','h40','h60','h100','pa','pz','ca'];let sr=-1;
+ if(DC.length)for(const rr of [hr,hr+1,dr+1]){if(rr===dr||!R[rr])continue;if(DC.filter(x=>SUB.includes(ptKey(R[rr][x.c]))).length>=2){sr=rr;break}}
+ const ds=Math.max(hr,dr,sr)+1,id=k=>{const j=K.indexOf(k);return j<0?null:j};
+ const days=[];const dc=new Set();DC.sort((a,b)=>a.c-b.c);
+ for(const x of DC){const key=JSON.stringify(x.l),g=days[days.length-1],last=g&&g.cols[g.cols.length-1].c;if(g&&g.key===key&&last===x.c-1)g.cols.push({c:x.c});else days.push({key,l:x.l,cols:[{c:x.c}]});dc.add(x.c)}
+ if(sr>=0)for(const g of days){let c=g.cols[g.cols.length-1].c+1;while(c<(R[sr]||[]).length&&!dc.has(c)&&!ptS(R[dr]?.[c])&&SUB.includes(ptKey(R[sr][c]))){g.cols.push({c});dc.add(c);c++}}
+ for(const g of days)for(const c of g.cols)c.sub=sr>=0?ptKey(R[sr][c.c]):'';
+ const cols={};for(const rr of [hr,sr])if(rr>=0)(R[rr]||[]).forEach((v,j)=>{if(dc.has(j))return;const k=ptKey(v);if(!k||['mat','nom','pren'].includes(k))return;(cols[k]=cols[k]||[]);if(!cols[k].includes(j))cols[k].push(j)});
+ let lay=days.length>=2?'grid':'';
+ if(!lay){let c0=cols.date?.[0];if(c0==null)for(let j=0;j<(R[hr]||[]).length&&c0==null;j++){if(K[j])continue;let n=0,t=0;for(let r=ds;r<Math.min(R.length,ds+30);r++){const v=R[r][j];if(v===''||v==null)continue;t++;if((v&&typeof v==='object'&&v.d)||toISO(ptS(v)))n++}if(t>=2&&n/t>.7)c0=j}
+  if(c0!=null){lay='long';cols.date=[c0]}}
+ if(!lay&&['tot','jours','hn','hs','h15','h40','h60','h100'].some(k=>cols[k]))lay='sum';
+ if(!lay)return null;
+ return{hr,dr,sr,ds,lay,mat:id('mat'),nom:id('nom'),pren:id('pren'),days,cols,base:ptBase(R,Math.max(hr,dr))}}
+function ptClk(v){if(v&&typeof v==='object')return v.tm!=null?v.tm:null;if(typeof v==='number')return v>0&&v<1?v*24:v>=0&&v<=24?v:null;
+ const m=String(v).trim().toLowerCase().match(/^(\d{1,2})(?:\s*(?:h|:|\.)\s*(\d{2})?)?\s*(?:mn|min)?$/);return m&&+m[1]<=24?+m[1]+(m[2]?+m[2]/60:0):null}
+function ptHv(s){s=String(s).trim().toLowerCase().replace(',','.');let m=s.match(/^(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|heures?)?$/);if(m)return+m[1];m=s.match(/^(\d{1,2})\s*[h:]\s*(\d{1,2})\s*(?:mn|min|m)?$/);if(m)return+m[1]+ +m[2]/60;return null}
+const ptNum=v=>v&&typeof v==='object'?num(v.tm):typeof v==='number'?v:(ptHv(v)??xNum(v));
+function ptRange(s){s=String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(!/\d\s*(?:h|:)?\s*\d*\s*(?:-|–|—|a|>|au)\s*\d/.test(s))return null;let t=0,ok=false;
+ for(const seg of s.split(/[\/;,+&]|\bet\b/)){const p=seg.split(/\s*(?:-|–|—|\ba\b|>|\bau\b)\s*/).map(x=>x.trim()).filter(Boolean);if(p.length!==2)continue;const a=ptClk(p[0]),b=ptClk(p[1]);if(a==null||b==null)continue;t+=b>=a?b-a:b+24-a;ok=true}return ok?jR2(t):null}
+const PTP=/^(p|x|v|ok|t|present|presente|presence|oui|o|travaille|trav|✓|✔|☑|●|•)$/,PTA=/^(a|abs|absent|absente|absence|r|repos|c|cp|conge|conges|m|mal|malade|maladie|f|ferie|-|—|–|_|\/|n|non|nt|aj|ai)$/,PTH=/^(1\/2|½|demi|demijournee|dj|mj|0[.,]5j)$/;
+function ptCell(v,mode){if(v===''||v==null)return null;if(v&&typeof v==='object')return v.tm!=null?{h:jR2(v.tm)}:null;
+ if(typeof v==='number')return mode==='p'?{p:Math.min(1,v)}:{h:v,nb:1};
+ const s=String(v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),k=s.replace(/[\s.]/g,'');
+ if(mode!=='h'&&PTP.test(k))return{p:1};if(PTH.test(k))return{p:.5};if(PTA.test(k))return{h:0};
+ const r=ptRange(s);if(r!=null)return{h:r};const h=ptHv(s);if(h!=null)return mode==='p'?{p:Math.min(1,h)}:{h,nb:1};return null}
+const ptClkLike=v=>(v&&typeof v==='object'&&v.tm!=null)||/^\d{1,2}\s*[h:]\s*\d{0,2}$/i.test(ptS(v));
+function ptGroup(w,cols,mode){const o={};let any=false;const en=[],so=[],plain=[];
+ for(const{c,sub}of cols){const v=w[c];if(v===''||v==null)continue;
+  if(sub==='en'){const t=ptClk(v);if(t!=null)en.push(t)}else if(sub==='so'){const t=ptClk(v);if(t!=null)so.push(t)}
+  else if(['hn','h15','h40','h60','h100','hs','pz','pa'].includes(sub)){o[sub]=(o[sub]||0)+ptNum(v);any=true}
+  else if(sub==='ca'){o.ca=(o.ca||0)+xNum(v);any=true}
+  else if(sub==='tot'){const x=ptCell(v,'h');if(x&&x.h!=null){o.h=x.h;any=true}}else plain.push(v)}
+ if(en.length&&so.length){let t=0;for(let i=0;i<Math.min(en.length,so.length);i++)t+=so[i]>=en[i]?so[i]-en[i]:so[i]+24-en[i];o.h=jR2(t);any=true}
+ else if(o.h==null&&!['hn','h15','h40','h60','h100'].some(k=>o[k]!=null)&&plain.length){
+  if(plain.length===2&&mode!=='h'&&mode!=='p'&&ptClkLike(plain[0])&&ptClkLike(plain[1])){const a=ptClk(plain[0]),b=ptClk(plain[1]);o.h=jR2(b>=a?b-a:b+24-a);any=true}
+  else{const x=ptCell(plain[0],mode);if(x){Object.assign(o,x);any=true}}}
+ return any?o:null}
+function ptRow(w,C,mode){const o={};let any=false;const g=k=>(C[k]||[]).map(c=>w[c]).filter(v=>v!==''&&v!=null);
+ const en=g('en').map(ptClk).filter(v=>v!=null),so=g('so').map(ptClk).filter(v=>v!=null);
+ for(const k of ['hn','h15','h40','h60','h100','hs','pz','pa']){const L=g(k);if(L.length){o[k]=L.reduce((t,v)=>t+ptNum(v),0);any=true}}
+ const ca=g('ca');if(ca.length){o.ca=ca.reduce((t,v)=>t+xNum(v),0);any=true}
+ if(en.length&&so.length){let t=0;for(let i=0;i<Math.min(en.length,so.length);i++)t+=so[i]>=en[i]?so[i]-en[i]:so[i]+24-en[i];o.h=jR2(t);any=true}
+ else{const T=g('tot');if(T.length){const x=ptCell(T[0],mode==='p'?'p':mode==='h'?'h':'a');if(x){Object.assign(o,x);any=true}}}
+ return any?o:null}
+function ptWk(w,C){const o={};for(const k of ['jours','tot','hn','hs','h15','h40','h60','h100','pa','ca','pz']){const L=(C[k]||[]).map(c=>w[c]).filter(v=>v!==''&&v!=null);if(L.length)o[k]=L.reduce((t,v)=>t+(k==='ca'?xNum(v):ptNum(v)),0)}return o}
+const PTJ=/^(total|totaux|soustotal|cumul|moyenne|signature|visa|arrete|effectif|nombre|recap|legende|observation|fait|lechef|leresponsable)/;
+function ptExtract(R,I,base0,mode){mode=mode||'a';const L=I.days.map(g=>g.l),Dd=L.filter(l=>l&&l.d).map(l=>l.d).sort();let base=Dd.length?jMon(Dd[0]):I.base,src=Dd.length?'f':I.base?'t':'';if(!base&&base0){base=base0;src=L.some(l=>l&&l.dm)?'f':'du'}if(I.lay==='long')src='f';
+ const iso=ptRes(L,base),recs=[];let last=null;const cr=(I.cols.date||[])[0];
+ for(let r=I.ds;r<R.length;r++){const w=R[r]||[];let mat=I.mat!=null?ptS(w[I.mat]):'',nom=I.nom!=null?ptS(w[I.nom]):'';if(I.pren!=null&&ptS(w[I.pren]))nom=(nom+' '+ptS(w[I.pren])).trim();
+  if(!nom&&mat){const m=mat.match(/^([A-Z]{0,4}\d+)\s*[-–:]\s*(.+)$/i);if(m){mat=m[1];nom=m[2]}}
+  if(nom&&!mat){const m=nom.match(/^([A-Z]{0,4}\d{2,})\s*[-–:]\s*(.+)$/i);if(m){mat=m[1];nom=m[2]}}
+  if(PTJ.test(normH(nom))||PTJ.test(normH(mat)))continue;
+  if(I.lay==='long'){const dv=w[cr],d=dv&&typeof dv==='object'?dv.d||'':toISO(ptS(dv));if(!d)continue;const id=mat||nom?{mat,nom}:last;if(!id)continue;last=id;const day=ptRow(w,I.cols,mode);if(!day)continue;day.d=d;recs.push({mat:id.mat,nom:id.nom,D:[day]})}
+  else{if(!mat&&!nom)continue;if(/^\d+$/.test(nom)&&!mat)continue;
+   if(I.lay==='grid'){const D=[];I.days.forEach((g,k)=>{const d=iso[k];if(!d)return;const day=ptGroup(w,g.cols,mode);if(day){day.d=d;D.push(day)}});recs.push({mat,nom,D,W:ptWk(w,I.cols)})}
+   else recs.push({mat,nom,D:[],S:ptWk(w,I.cols)})}}
+ let pres=false;if(mode!=='h'){const nb=recs.flatMap(r=>r.D).filter(d=>d.nb);if(nb.length&&nb.every(d=>[0,.5,1].includes(d.h))&&nb.some(d=>d.h===1)){pres=true;nb.forEach(d=>{d.p=d.h;delete d.h})}}
+ if(mode==='p')pres=true;
+ const es=I.days.some(g=>g.cols.some(c=>c.sub==='en'))||(I.cols.en&&I.cols.so);
+ const lab=I.lay==='grid'?'une ligne par journalier et une colonne par jour'+(es?', heures d\'entrée et de sortie':pres?', présence':''):I.lay==='long'?'une ligne par jour'+(es?', heures d\'entrée et de sortie':''):'totaux de la semaine par journalier';
+ return{recs,lab,src,base}}
+function ptFromM(R,M,chk){if(chk&&ptSig(R,M.hr)!==M.sig)return null;const I={hr:M.hr,lay:M.lay,mat:M.mat,nom:M.nom,pren:M.pren,cols:{},days:[]};
+ for(const k of ['date','tot','hn','hs','en','so','jours','pa','ca','pz'])if(M[k]!=null)I.cols[k]=[M[k]];
+ let ds=M.hr+1;
+ if(M.lay==='grid'&&M.d0!=null&&M.d1!=null&&M.d1>=M.d0){const st=M.cell==='es'||M.cell==='hh'?2:1,sub=M.cell==='es'?['en','so']:M.cell==='hh'?['hn','hs']:[''];
+  for(let c=M.d0,k=0;c<=M.d1;c+=st,k++){let l=ptDay(R[M.hr]?.[c]);if(!l||!(ptStrong(l)||l.n!=null))l=ptDay(R[M.hr-1]?.[c]);if(!l||!(ptStrong(l)||l.n!=null))l={i:k};I.days.push({l,cols:sub.map((s,q)=>({c:c+q,sub:s}))})}
+  if(R[ds]&&R[ds].slice(M.d0,M.d1+1).filter(v=>['en','so','hn','hs','tot'].includes(ptKey(v))).length>=2)ds++}
+ if(M.lay==='long'&&M.date==null)return null;I.ds=ds;I.base=ptBase(R,M.hr);return I}
+function ptToM(R,I){if(!I)return{hr:0,lay:'grid',cell:'a'};const all=I.days.flatMap(g=>g.cols.map(c=>c.c)),f=k=>(I.cols[k]||[])[0]??null;
+ const sub=I.days[0]?.cols.map(c=>c.sub).join(',');
+ return{hr:I.hr,lay:I.lay,mat:I.mat,nom:I.nom,pren:I.pren,d0:all.length?Math.min(...all):null,d1:all.length?Math.max(...all):null,cell:sub==='en,so'?'es':sub==='hn,hs'?'hh':'a',date:f('date'),tot:f('tot'),hn:f('hn'),hs:f('hs'),en:f('en'),so:f('so'),jours:f('jours'),pa:f('pa'),ca:f('ca'),pz:f('pz')}}
+const PTK=()=>'paie-ptmap-'+CUR;
+function ptLoad(){try{return JSON.parse(localStorage.getItem(PTK())||'[]')}catch(e){return[]}}
+function ptSave(M){try{const L=ptLoad().filter(x=>x.sig!==M.sig);L.unshift(M);localStorage.setItem(PTK(),JSON.stringify(L.slice(0,10)))}catch(e){}}
+function ptRun(B,M,only){const b0=$('#jm-du').value?jMon($('#jm-du').value):'',P=[],used=[];let lab='',src='',base='';
+ for(const s of B){if(only!=null&&s.n!==only&&!(M&&ptSig(s.R,M.hr)===M.sig))continue;const I=M?ptFromM(s.R,M,only==null||s.n!==only):ptDetect(s.R);if(!I)continue;
+  const X=ptExtract(s.R,I,b0,M?M.cell:'a');if(!X.recs.length)continue;X.recs.forEach(r=>r.s=s.n);P.push(...X.recs);used.push(s.n);lab=lab||X.lab;if(X.src==='du')src='du';base=base||X.base}
+ return{P,used,lab,src,base}}
+const ptAct=d=>num(d.h)>0||num(d.p)>0||['hn','h15','h40','h60','h100','hs','pz','pa'].some(k=>num(d[k])>0)||num(d.ca)>0;
+function ptMatch(p){const L=JM.filter(x=>!x.gone);if(p.mat){const m=normH(p.mat),x=L.find(y=>y.e.mat&&normH(y.e.mat)===m);if(x)return{x}}
+ if(!p.nom)return null;const nm=normH(p.nom),x=L.find(y=>normH(y.e.nom)===nm||normH(String(y.e.nom).split(/\s+/).reverse().join(''))===nm||normH((y.e.pren||'')+(y.e.nomF||''))===nm);if(x)return{x};
+ return jChausMatch(p.nom)}
+function ptSet(x,g){const hj=jHj(x.e);let hs=false,hsW=0;for(const b of x.days)for(const k of [...JDF,'ca'])b[k]=0;
+ const by={};for(const s of g.D){const o=by[s.d]||(by[s.d]={});for(const k in s)if(!['d','nb'].includes(k))o[k]=(o[k]||0)+num(s[k])}
+ for(const b of x.days){const s=by[b.d];if(!s)continue;const ex=['hn','h15','h40','h60','h100'].some(k=>s[k]!=null);let extra=0;
+  if(ex)for(const k of ['hn','h15','h40','h60','h100'])b[k]=jR2(num(s[k]));
+  else{const h=num(s.h)>0?num(s.h):num(s.p)>0?Math.min(1,num(s.p))*hj:0;if(h>0){b.hn=jR2(Math.min(h,hj));extra=h-b.hn}}
+  extra+=num(s.hs);
+  if(extra>.004){hs=true;if(jDow(b.d)===0)b.h60=jR2(b.h60+extra);else{const a=Math.max(0,Math.min(extra,8-hsW));b.h15=jR2(b.h15+a);b.h40=jR2(b.h40+extra-a);hsW+=extra}}
+  if(s.pz)b.pz=jR2(s.pz);if(s.pa)b.pa=Math.round(s.pa);if(s.ca!=null)b.ca=num(s.ca)}
+ const W={...g.W};
+ if(g.S&&!x.days.some(jWork)){const S=g.S,H=S.hn!=null?num(S.hn):S.tot!=null?num(S.tot):null;let J=Math.round(num(S.jours));if(!J&&H)J=Math.max(1,Math.round(H/hj));J=Math.min(J,x.days.length);
+  if(J){jSetDays(x,J);if(S.hn!=null)jSplit(x,'hn',num(S.hn));else if(S.tot!=null){const hn=Math.min(num(S.tot),J*hj);jSplit(x,'hn',jR2(hn));const e=jR2(num(S.tot)-hn);if(e>0&&S.hs==null&&S.h15==null){hs=true;jSplit(x,'h15',Math.min(e,8));if(e>8)jSplit(x,'h40',jR2(e-8))}}
+   for(const k of ['h15','h40','h60','h100'])if(num(S[k]))jSplit(x,k,num(S[k]));
+   if(num(S.hs)&&S.h15==null){const e=num(S.hs);hs=true;jSplit(x,'h15',Math.min(e,8));if(e>8)jSplit(x,'h40',jR2(e-8))}}
+  for(const k of ['pa','pz','ca'])if(S[k]!=null&&W[k]==null)W[k]=S[k]}
+ if(num(W.pa)&&!x.days.some(d=>num(d.pa)))jSplit(x,'pa',num(W.pa));if(num(W.pz)&&!x.days.some(d=>num(d.pz)))jSplit(x,'pz',num(W.pz));
+ x.cm=false;if(W.ca!=null){x.v.cant=num(W.ca);x.cm=true}else if(Object.values(by).some(s=>s.ca!=null)){x.v.cant=x.days.reduce((t,d)=>t+num(d.ca),0);x.cm=true}else jCantAuto(x);
+ return{hs,h:x.days.reduce((t,d)=>t+JDF.slice(0,5).reduce((u,k)=>u+num(d[k]),0),0)}}
+function ptApply(P,info){const wk={};for(const p of P)for(const d of p.D)if(ptAct(d)){const m=jMon(d.d);wk[m]=(wk[m]||0)+1}
+ const du0=Object.keys(wk).sort((a,b)=>wk[b]-wk[a]||b.localeCompare(a))[0]||info.base||($('#jm-du').value?jMon($('#jm-du').value):'');
+ if(!du0){toast('Dates introuvables : indiquez la semaine dans « Du (lundi) », puis importez de nouveau.');return 0}
+ const au0=jAdd(du0,6);if(!JM.length||JMK!==du0+'|'+au0){$('#jm-du').value=du0;$('#jm-au').value=au0;jmPrep(du0,au0)}
+ const[du,au]=JMK.split('|'),G=new Map(),miss=[],amb=[],ap=[];let vide=0;
+ for(const p of P){const D=p.D.filter(d=>d.d>=du&&d.d<=au),act=D.some(ptAct)||(p.S&&Object.values(p.S).some(v=>num(v)>0))||(p.W&&Object.values(p.W).some(v=>num(v)>0)&&D.length);if(!act){vide++;continue}
+  const m=ptMatch(p);if(!m){miss.push(p.mat&&p.nom?p.mat+' '+p.nom:p.mat||p.nom);continue}if(m.amb){amb.push(p.nom||p.mat);continue}if(m.ap)ap.push((p.nom||p.mat)+' → '+m.x.e.nom);
+  const g=G.get(m.x)||{D:[],W:{},S:null,sh:new Set()};g.D.push(...D);for(const k in p.W||{})g.W[k]=num(g.W[k])+num(p.W[k]);if(p.S)g.S=p.S;if(p.s)g.sh.add(p.s);G.set(m.x,g)}
+ let n=0,hs=false,tH=0;const dbl=[];for(const[x,g]of G){const r=ptSet(x,g);hs=hs||r.hs;tH+=r.h;if(g.sh.size>1)dbl.push(x.e.nom);if(x.st==='ok')x.st='md';n++}
+ jmDraw();const f=pf.format,u=[...new Set(miss)];
+ const msg='Pointage lu ('+info.lab+(info.used&&info.used.length>1?' · '+info.used.length+' onglets':'')+(info.mem?' · réglage mémorisé':'')+') : '+n+' journalier'+(n>1?'s':'')+' avec des heures repris pour la semaine '+jWeek(du)+', '+f(jR2(tH))+' h'
+  +(info.src==='du'?' · ⚠ le fichier ne donne pas les dates : semaine prise dans « Du (lundi) »':'')
+  +(hs?' · heures au-delà de la journée normale comptées en heures sup. (15 % jusqu\'à 8 h dans la semaine, puis 40 % ; 60 % le dimanche) : à vérifier dans « Détail par jour »':'')
+  +(dbl.length?' · présents dans plusieurs onglets, heures additionnées : '+dbl.join(', '):'')+(vide?' · '+vide+' ligne'+(vide>1?'s':'')+' sans heure cette semaine ignorée'+(vide>1?'s':''):'')
+  +(ap.length?' · ⚠ nom rapproché, à vérifier : '+ap.join(' ; '):'')+(amb.length?' · ⚠ plusieurs journaliers possibles, non repris : '+amb.join(', '):'')
+  +(u.length?' · ⚠ '+u.length+' inconnu'+(u.length>1?'s':'')+' dans l\'effectif : '+u.join(', '):'')+'. Vérifiez puis enregistrez.';
+ $('#jm-info').textContent+=' Dernier import : '+msg;toast(msg);return n}
+/* écran « Lecture du pointage » */
+const PTWF={grid:[['mat','Matricule'],['nom','Nom (ou nom et prénom)'],['pren','Prénom (si colonne à part)'],['d0','Première colonne de jour'],['d1','Dernière colonne de jour'],['cell','Contenu des cases des jours'],['pa','Paniers (total de la semaine)'],['ca','Cantine en F (total de la semaine)'],['pz','Pause compensée en h (total)']],
+ long:[['mat','Matricule'],['nom','Nom (ou nom et prénom)'],['pren','Prénom (si colonne à part)'],['date','Date du jour'],['tot','Heures du jour (total)'],['hn','Heures normales'],['hs','Heures sup.'],['en','Heure d\'entrée'],['so','Heure de sortie'],['pa','Paniers'],['ca','Cantine (F)'],['pz','Pause compensée (h)']],
+ sum:[['mat','Matricule'],['nom','Nom (ou nom et prénom)'],['pren','Prénom (si colonne à part)'],['jours','Jours travaillés'],['tot','Heures totales'],['hn','Heures normales'],['hs','Heures sup.'],['pa','Paniers'],['ca','Cantine (F)'],['pz','Pause compensée (h)']]};
+const PTCELL=[['a','Automatique'],['h','Nombre d\'heures (8 ; 7,5 ; 7h30)'],['p','Présence (P, X, 1)'],['r','Horaire (7h-15h)'],['es','Entrée et sortie : 2 colonnes par jour'],['hh','HN et HS : 2 colonnes par jour']];
+let PTM=null;
+function ptwOpen(B,M){PTB=B;$('#ptw').hidden=false;$('#ptw-sh').innerHTML=B.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join('');
+ let k=M?B.findIndex(s=>s.n===M.sh):B.findIndex(s=>ptDetect(s.R));if(k<0)k=0;$('#ptw-sh').value=k;ptwSet(M||ptToM(B[k].R,ptDetect(B[k].R)));$('#ptw').scrollIntoView({block:'start'})}
+function ptwSet(M){PTM={...M};$('#ptw-hr').value=M.hr+1;$('#ptw-lay').value=M.lay;ptwDraw()}
+function ptwDraw(){const R=PTB[+$('#ptw-sh').value].R,M=PTM,hr=M.hr,nc=Math.min(Math.max(...R.slice(0,hr+12).map(r=>r.length),1),40);
+ const opt=v=>`<option value="">— aucune —</option>`+Array.from({length:nc},(_,j)=>{const t=ptTxt(R[hr]?.[j])||ptTxt(R[hr-1]?.[j]);return`<option value="${j}"${v===j?' selected':''}>${ptCol(j)}${t?' · '+esc(t.slice(0,22)):''}</option>`}).join('');
+ $('#ptw-f').innerHTML=PTWF[M.lay].map(([k,l])=>`<label>${esc(l)}<select data-k="${k}">${k==='cell'?PTCELL.map(([v,t])=>`<option value="${v}"${M.cell===v?' selected':''}>${esc(t)}</option>`).join(''):opt(M[k])}</select></label>`).join('');
+ const r0=Math.max(0,hr-2),r1=Math.min(R.length,hr+9);
+ $('#ptw-pv').innerHTML=`<table class="stack" style="font-size:12px"><thead><tr><th></th>${Array.from({length:nc},(_,j)=>`<th>${ptCol(j)}</th>`).join('')}</tr></thead><tbody>${R.slice(r0,r1).map((w,i)=>`<tr${r0+i===hr?' style="background:var(--con);font-weight:600"':''}><td class="note">${r0+i+1}</td>${Array.from({length:nc},(_,j)=>`<td style="white-space:nowrap">${esc(ptTxt(w[j]).slice(0,18))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ ptwRes()}
+function ptwRead(){const B=PTB,s=B[+$('#ptw-sh').value],M={sh:s.n,hr:Math.max(0,num($('#ptw-hr').value)-1),lay:$('#ptw-lay').value,cell:'a'};
+ $('#ptw-f').querySelectorAll('select[data-k]').forEach(x=>{const k=x.dataset.k;M[k]=k==='cell'?x.value:x.value===''?null:+x.value});M.sig=ptSig(s.R,M.hr);return M}
+function ptwRes(){const s=PTB[+$('#ptw-sh').value],M=PTM,I=ptFromM(s.R,M,false);
+ if(!I||(M.mat==null&&M.nom==null)){$('#ptw-res').textContent='Choisissez au moins la colonne du nom (ou du matricule)'+(M.lay==='long'?' et celle de la date':M.lay==='grid'?' et les colonnes des jours':'')+'.';return}
+ const X=ptExtract(s.R,I,$('#jm-du').value?jMon($('#jm-du').value):'',M.cell),f=pf.format;
+ const L=X.recs.map(p=>{const D=p.D.filter(ptAct);const h=D.reduce((t,d)=>t+(num(d.h)||['hn','h15','h40','h60','h100','hs'].reduce((u,k)=>u+num(d[k]),0)),0),pj=D.filter(d=>num(d.p)>0).length;
+  return{n:p.mat&&p.nom?p.mat+' '+p.nom:p.mat||p.nom,t:p.S?(p.S.jours?f(p.S.jours)+' j ':'')+(p.S.tot!=null||p.S.hn!=null?f(jR2(num(p.S.tot??p.S.hn)))+' h':''):new Set(D.map(d=>d.d)).size+' j'+(h?', '+f(jR2(h))+' h':'')+(pj?', '+pj+' présence'+(pj>1?'s':''):'')}}).filter(x=>x.t&&!/^0 j$/.test(x.t));
+ const ds=X.recs.flatMap(p=>p.D).filter(ptAct).map(d=>d.d).sort();
+ $('#ptw-res').innerHTML=L.length?`<b>${L.length} journalier${L.length>1?'s':''} avec des heures</b>${ds.length?' · du '+esc(dFr(ds[0]))+' au '+esc(dFr(ds[ds.length-1])):''}${X.src==='du'?' · dates prises dans « Du (lundi) »':''} · ${esc(L.slice(0,6).map(x=>x.n+' : '+x.t).join(' ; '))}${L.length>6?' ; …':''}`:'Aucune heure lue avec ce réglage : vérifiez la ligne des titres et les colonnes.'}
+$('#ptw').addEventListener('change',e=>{const t=e.target;if(t.id==='ptw-sh'){const R=PTB[+t.value].R;ptwSet(ptToM(R,ptDetect(R)));return}if(t.id==='ptw-lay'||t.id==='ptw-hr'){PTM=ptwRead();PTM.lay=$('#ptw-lay').value;ptwDraw();return}if(t.dataset.k){PTM=ptwRead();ptwRes()}});
+$('#ptw-no').addEventListener('click',()=>{$('#ptw').hidden=true});
+$('#ptw-ok').addEventListener('click',()=>{const M=ptwRead();if(M.mat==null&&M.nom==null){toast('Choisissez la colonne du nom ou du matricule.');return}
+ const r=ptRun(PTB,M,M.sh);if(!r.P.length){toast('Aucune heure lue avec ce réglage.');return}
+ if($('#ptw-mem').checked)ptSave(M);if(ptApply(r.P,{...r,mem:false}))$('#ptw').hidden=true});
+$('#jm-ptadj').addEventListener('click',()=>{if(!PTB){toast('Importez d\'abord un pointage : l\'écran de réglage s\'ouvre sur ce fichier.');return}const L=ptLoad();ptwOpen(PTB,L.find(M=>PTB.some(s=>s.n===M.sh&&ptSig(s.R,M.hr)===M.sig))||null)});
+$('#jm-xin').addEventListener('change',async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;let B;
+ try{B=await ptRead(fl)}catch(err){toast('Lecture du fichier impossible.');return}PTB=B;$('#ptw').hidden=true;
+ try{for(const M of ptLoad()){const r=ptRun(B,M);if(r.P.some(p=>p.D.some(ptAct)||p.S)){ptApply(r.P,{...r,mem:true});return}}
+  try{if(jLegacy(await readBook(fl)))return}catch(err){}
+  const r=ptRun(B,null);if(r.P.some(p=>p.D.some(ptAct)||(p.S&&Object.values(p.S).some(v=>num(v)>0)))){ptApply(r.P,r);return}
+  ptwOpen(B,null);toast('Forme de pointage non reconnue automatiquement : indiquez la ligne des titres, la colonne des noms et les colonnes des heures, puis « Importer avec ce réglage ».')}catch(err){console.error(err);toast('Lecture du pointage impossible : '+err.message)}});
 /* suivi des frais de chaussures : feuille « SEMAINES » × une colonne par journalier (nom), ligne AAAA-SS = retenue de la semaine */
 const jTok=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 function jLev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
