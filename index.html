@@ -700,6 +700,15 @@ body.pvo{overflow:hidden}
       <label>TVA (%)<input id="p-tva" type="number" step="0.1"></label>
       <label>Préfixe des factures<input id="p-facPfx" maxlength="10"></label>
     </div>
+    <h3>Pied de page des documents PDF</h3>
+    <div class="g3">
+      <label>Afficher le pied de page sur<select id="p-pfOn"><option value="tous">Tous les PDF (factures, bulletins, contrats, états)</option><option value="fac">Les factures seulement</option><option value="non">Aucun PDF</option></select></label>
+      <label>Forme juridique et capital<input id="p-pfForme" placeholder="SARL au capital de 1 000 000 F CFA"></label>
+      <label>E-mail<input id="p-pfMail" type="email" placeholder="contact@exemple.sn"></label>
+      <label>Site internet<input id="p-pfWeb" placeholder="www.exemple.sn"></label>
+      <label>Couleur (e-mail et bande du bas)<input id="p-pfCol" type="color"></label>
+    </div>
+    <p class="note">Le pied de page reprend la raison sociale, l'adresse, le RC, le NINEA et le téléphone de la rubrique Entreprise, puis ces informations, sur chaque page : un trait, trois lignes de texte et une bande de couleur en bas de page.</p>
     <p class="note">Facture = coût employeur de chaque bulletin (brut, charges patronales, indemnités non soumises, frais) + marge. La marge saisie sur un bulletin remplace la marge par défaut. Facture disponible dans l'onglet États, en Excel et en PDF.</p>
     <p class="note">Indemnité de transport : 26 000 FCFA par mois depuis la hausse de 20 800 à 26 000 FCFA négociée en 2023 entre l'État, le patronat et les syndicats. Indemnité kilométrique (véhicule personnel utilisé pour le service) : non soumise à l'IR jusqu'à 50 000 FCFA par mois, 100 000 FCFA pour les représentants commerciaux qui parcourent au moins 500 km par semaine (arrêté n° 012911 MEF/DGID du 31 juillet 2013) ; l'application l'exclut aussi des cotisations dans cette limite, le surplus est soumis et imposable. Code du travail de 2026 (loi n° 2026-18) : les taux des heures supplémentaires sont fixés par les conventions collectives ou, à défaut, par décret. Panier : 3 × SMIG horaire par jour ; salissure : 11,5 % du SMIG horaire par heure travaillée ; toutes deux non soumises et non imposables. HS : +15 % de la 41e à la 48e heure, +40 % au-delà, +60 % de nuit ou dimanche et jour férié de jour, +100 % dimanche et jour férié de nuit. Le sursalaire entre dans le brut et dans le taux horaire des heures sup. et des absences, pas dans la base de la prime d'ancienneté. Ancienneté : mettez le taux de départ à 0 si votre convention collective ne prévoit pas de prime automatique.</p>
     <h3>Cotisations</h3>
@@ -750,7 +759,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const moisFr=m=>{if(!m)return'';const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
 
-const DEF={jrMax:6,jrCp:12,jrH:8,jrArr:100,jrCant:0,cpDiv:24,prv1:1,prv2:2,prv3:3,lic1:25,lic2:30,lic3:40,cddT:7,cliNom:'',cliAdr:'',cliNinea:'',mrg:9,tva:18,facPfx:'FAC',clos:[],arrN:100,arrM:'sup',soc:'',ninea:'',adr:'',ipres:'',css:'',rc:'',tel:'',logo:'',dev:'FCFA',h:173.33,trans:26000,ik:50000,ikRep:100000,abat:30,abatMax:900000,iRound:1000,ipmMax:10,irCap:40,smigH:370.526,panC:3,salC:11.5,
+const DEF={jrMax:6,jrCp:12,jrH:8,jrArr:100,jrCant:0,cpDiv:24,prv1:1,prv2:2,prv3:3,lic1:25,lic2:30,lic3:40,cddT:7,pfOn:'tous',pfForme:'',pfMail:'',pfWeb:'',pfCol:'#6cc04a',cliNom:'',cliAdr:'',cliNinea:'',mrg:9,tva:18,facPfx:'FAC',clos:[],arrN:100,arrM:'sup',soc:'',ninea:'',adr:'',ipres:'',css:'',rc:'',tel:'',logo:'',dev:'FCFA',h:173.33,trans:26000,ik:50000,ikRep:100000,abat:30,abatMax:900000,iRound:1000,ipmMax:10,irCap:40,smigH:370.526,panC:3,salC:11.5,
  hs:[15,40,60,100],ancA:2,ancT:2,ancS:1,ancM:25,
  primes:[{id:'rend',lib:"Prime de rendement",soc:true,imp:true},{id:'resp',lib:"Prime de responsabilité",soc:true,imp:true},{id:'fonc',lib:"Prime de fonction",soc:true,imp:true},{id:'tech',lib:"Prime de technicité",soc:true,imp:true},{id:'assid',lib:"Prime d'assiduité",soc:true,imp:true},{id:'caisse',lib:"Prime de caisse",soc:true,imp:true},{id:'risq',lib:"Prime de risque",soc:true,imp:true},{id:'pen',lib:"Prime de pénibilité",soc:true,imp:true},{id:'out',lib:"Prime d'outillage",soc:true,imp:true},{id:'nuit',lib:"Prime de travail de nuit",soc:true,imp:true},{id:'astr',lib:"Prime d'astreinte",soc:true,imp:true},{id:'log',lib:"Indemnité de logement",soc:true,imp:true},{id:'repr',lib:"Indemnité de représentation",soc:true,imp:true},{id:'elo',lib:"Prime d'éloignement",soc:true,imp:true},{id:'expat',lib:"Prime d'expatriation",soc:true,imp:true},{id:'comm',lib:"Commissions sur ventes",soc:true,imp:true},{id:'obj',lib:"Prime d'objectif",soc:true,imp:true},{id:'grat',lib:"Gratification, 13e mois",soc:true,imp:true},{id:'fin',lib:"Prime de fin d'année",soc:true,imp:true},{id:'bilan',lib:"Prime de bilan",soc:true,imp:true},{id:'fete',lib:"Prime de fête (Tabaski, Korité, Noël)",soc:true,imp:true},{id:'excep',lib:"Prime exceptionnelle",soc:true,imp:true},{id:'depl',lib:"Indemnité de déplacement",soc:false,imp:false},{id:'medic',lib:"Remboursement de frais médicaux",soc:false,imp:false}],
  lines:[
@@ -938,7 +947,25 @@ function slipHTML(i,r,c,ex){
 }
 /* ---------- PDF ---------- */
 function loadJS(src,test){return new Promise((ok,ko)=>{if(test())return ok();const sc=document.createElement('script');sc.src=src;sc.onload=()=>ok();sc.onerror=ko;document.head.append(sc)})}
-async function loadPDF(){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf&&window.jspdf.jsPDF.API.autoTable);return window.jspdf.jsPDF}
+/* pied de page des PDF (Paramètres > Pied de page des documents PDF) */
+const pfMode=()=>{const E=empSrc();return E.pfOn||cfg.pfOn||'tous'};
+const pdfFootAny=()=>pfMode()==='tous';
+const pdfFootOn=k=>{const m=pfMode();return m==='tous'||(m==='fac'&&k==='fac')};
+const hexRgb=h=>{const m=String(h||'').replace('#','').match(/^[0-9a-f]{6}$/i),v=m?m[0]:'6cc04a';return[0,2,4].map(i=>parseInt(v.slice(i,i+2),16))};
+function pdfFoot(doc,kind){if(!pdfFootOn(kind))return false;const E=empSrc(),g=k=>String(E[k]||cfg[k]||'').trim(),soc=g('soc'),forme=g('pfForme'),adr=g('adr'),rc=g('rc'),ni=g('ninea'),mail=g('pfMail'),web=g('pfWeb'),tel=g('tel');
+ if(!(soc||adr||rc||ni||mail||web||tel))return false;const col=hexRgb(g('pfCol')),ink=[35,35,35],n=doc.getNumberOfPages();
+ for(let pg=1;pg<=n;pg++){doc.setPage(pg);const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),x=18,mw=W-36;
+  doc.setDrawColor(...ink);doc.setLineWidth(.35);doc.line(14,H-27,W*.78,H-27);doc.setFontSize(7.5);doc.setTextColor(...ink);
+  doc.setFont('helvetica','bold');const b=soc?px(soc.toUpperCase())+(forme||adr||rc||ni?' - ':''):'',bw=doc.getTextWidth(b);doc.setFont('helvetica','normal');
+  const L=[];let cur='',lim=mw-bw;for(const w of px([forme,adr,rc?'RC : '+rc:'',ni?'NINEA : '+ni:''].filter(Boolean).join(' - ')).split(' ')){const t=cur?cur+' '+w:w;if(cur&&doc.getTextWidth(t)>lim){L.push(cur);cur=w;lim=mw}else cur=t}if(cur)L.push(cur);
+  let y=H-22.5;if(b){doc.setFont('helvetica','bold');doc.text(b,x,y)}doc.setFont('helvetica','normal');if(L[0])doc.text(L[0],x+bw,y);for(const l of L.slice(1,3)){y+=3.8;doc.text(l,x,y)}
+  const P=[];if(mail)P.push([px(mail),'normal',col]);if(web)P.push([px(web),'bold',ink]);if(tel)P.push([px('Tél : '+tel),'normal',ink]);
+  if(P.length){y+=3.8;let xx=x;const seg=(t,st,c)=>{doc.setFont('helvetica',st);doc.setTextColor(...c);doc.text(t,xx,y);xx+=doc.getTextWidth(t)};P.forEach((q,i)=>{if(i)seg(' - ','normal',ink);seg(...q)})}
+  const x0=8,x1=W-8,N=90;for(let i=0;i<N;i++){const k=.45+.55*i/(N-1);doc.setFillColor(...col.map(v=>Math.round(255-(255-v)*k)));doc.rect(x0+(x1-x0)*i/N,H-6,(x1-x0)/N+.15,2.2,'F')}
+  doc.setTextColor(0);doc.setDrawColor(0);doc.setFont('helvetica','normal')}
+ return true}
+const pdfBytes=(doc,kind)=>{pdfFoot(doc,kind);return new Uint8Array(doc.output('arraybuffer'))};
+async function loadPDF(){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf&&window.jspdf.jsPDF.API.autoTable);const J=window.jspdf.jsPDF;if(!J.API.__pfw){const o=J.API.autoTable;J.API.autoTable=function(opt){if(opt&&typeof opt==='object'&&pdfFootAny()){const m=typeof opt.margin==='object'&&opt.margin?opt.margin:{};opt.margin={...m,bottom:Math.max(32,num(m.bottom))}}return o.apply(this,arguments)};J.API.__pfw=1}return J}
 const px=s=>String(s??'').replace(/[   ]/g,' ').replace(/[−–—]/g,'-').replace(/[‘’]/g,"'").replace(/[^\x20-\x7e -ÿŒœ€]/g,'');
 function imgSize(src){return new Promise(ok=>{const im=new Image();im.onload=()=>ok([im.naturalWidth,im.naturalHeight]);im.onerror=()=>ok(null);im.src=src})}
 async function slipPDF(i,ex,doc0){
@@ -964,7 +991,7 @@ async function slipPDF(i,ex,doc0){
  doc.autoTable({startY:56,margin:{left:L},tableWidth:58,head:[['','Acquis','Pris','Reste']],body:[['Congés',f(M.cum.cp.acq),f(M.cum.cp.pris),f(M.cum.cp.reste)]],theme:'grid',styles:{font:'helvetica',fontSize:7,cellPadding:1,halign:'center',lineColor:0,lineWidth:.2,textColor:0},headStyles:{fillColor:GR,textColor:0,fontStyle:'bold'}});
  T('Commentaire : '+M.comment,L,74,{b:1,s:7});
  // corps
- const top=77,bottom=232;
+ const PF=pdfFootOn(''),top=77,bottom=PF?220:232;
  const body=M.rows.map(x=>x.tot?['',{content:px(x.lib),styles:{fontStyle:'bold',halign:'center'}},'','','',f(x.gain),f(x.ret),'',f(x.cp)].map((v,k)=>k>=5&&v?{content:v,styles:{fontStyle:'bold'}}:v):[String(x.n),px(x.lib),b2(x.nb),b2(x.base),b3(x.taux),f(x.gain),f(x.ret),b3(x.tp),f(x.cp)]);
  const cw=[12,52,15,22,13,19,19,13,25];
  doc.autoTable({startY:top,margin:{left:L,right:L},tableWidth:W,
@@ -981,15 +1008,15 @@ async function slipPDF(i,ex,doc0){
   theme:'grid',styles:{font:'helvetica',fontSize:7,cellPadding:1.2,halign:'right',lineColor:0,lineWidth:.2,textColor:0},headStyles:{fillColor:GR,fontStyle:'bold',halign:'center',valign:'middle'},columnStyles:{0:{fontStyle:'bold',halign:'left',cellWidth:16},8:{cellWidth:32}}});
  const by=doc.lastAutoTable.finalY+4;
  T('Pour vous aider à faire valoir vos droits, conservez ce bulletin de paie sans limitation de durée.',L,by,{b:1,s:7});
- T('Signature du Salarié',125,by+12,{b:1,s:8,a:'center'});doc.rect(145,by+4,55,20);
- if(M.foot){doc.setLineWidth(.2);doc.line(L,287,L+W,287);doc.splitTextToSize(px(M.foot),W).slice(0,2).forEach((t,k)=>T(t,105,291+k*3.5,{s:6.5,a:'center'}))}
+ T('Signature du Salarié',125,by+(PF?10:12),{b:1,s:8,a:'center'});doc.rect(145,by+4,55,PF?15:20);
+ if(M.foot&&!PF){doc.setLineWidth(.2);doc.line(L,287,L+W,287);doc.splitTextToSize(px(M.foot),W).slice(0,2).forEach((t,k)=>T(t,105,291+k*3.5,{s:6.5,a:'center'}))}
  return doc;
 }
 async function downloadSlip(i,ex,btn){
  if(!dl){toast('Le téléchargement n\'est pas disponible ici.');return}
  if(!i.nom){toast('Renseignez le nom du salarié.');return}
  const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Préparation…'}
- try{const doc=await slipPDF(i,ex);await dl.save({filename:`bulletin-${String(i.nom).replace(/[^\w-]+/g,'_')}-${i.mois}.pdf`,data:new Uint8Array(doc.output('arraybuffer'))})}
+ try{const doc=await slipPDF(i,ex);await dl.save({filename:`bulletin-${String(i.nom).replace(/[^\w-]+/g,'_')}-${i.mois}.pdf`,data:pdfBytes(doc,'')})}
  catch(e){toast(e&&e.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}
  finally{if(btn){btn.disabled=false;btn.textContent=t}}
 }
@@ -1155,7 +1182,7 @@ const TB={
  trimf:{cols:[['max','Brut annuel jusqu\'à','n'],['m','Montant','n']],blank:{max:'',m:0}},
  primes:{cols:[['lib','Libellé','t'],['soc','Soumise aux cotisations','c'],['imp','Imposable IR','c']],blank:{lib:'Nouvelle prime',soc:true,imp:true}}
 };
-const SC=['jrMax','jrCp','jrH','jrArr','jrCant','cpDiv','prv1','prv2','prv3','lic1','lic2','lic3','cddT','cliNom','cliAdr','cliNinea','mrg','tva','facPfx','arrN','arrM','soc','ninea','adr','ipres','css','rc','tel','dev','h','trans','ik','ikRep','irCap','smigH','panC','salC','abat','abatMax','iRound','ipmMax','ancA','ancT','ancS','ancM'];
+const SC=['pfOn','pfForme','pfMail','pfWeb','pfCol','jrMax','jrCp','jrH','jrArr','jrCant','cpDiv','prv1','prv2','prv3','lic1','lic2','lic3','cddT','cliNom','cliAdr','cliNinea','mrg','tva','facPfx','arrN','arrM','soc','ninea','adr','ipres','css','rc','tel','dev','h','trans','ik','ikRep','irCap','smigH','panC','salC','abat','abatMax','iRound','ipmMax','ancA','ancT','ancS','ancM'];
 const SCN=['jrMax','jrCp','jrH','jrArr','jrCant','cpDiv','prv1','prv2','prv3','lic1','lic2','lic3','cddT','mrg','tva','arrN','h','trans','ik','ikRep','irCap','smigH','panC','salC','abat','abatMax','iRound','ipmMax','ancA','ancT','ancS','ancM'];
 let P={};
 function renderPar(){
@@ -1321,7 +1348,7 @@ $('#t-pdf').addEventListener('click',async()=>{
     columnStyles:Object.fromEntries(T.h.map((h,k)=>[k,k>=T.n?{halign:'right'}:{}].concat(h==='Émargement'?[]:[])).map(([k,s])=>[k,T.h[k]==='Émargement'?{cellWidth:40,minCellHeight:9}:s]))});
    if(T.after){const A=T.after;doc.autoTable({startY:doc.lastAutoTable.finalY+8,margin:{left:12},tableWidth:90,head:[[px(A.t),'',''],A.h.map(px)],body:A.r.map(r=>r.map(v=>px(nf.format(v)))),foot:[A.tot.map((v,k)=>k?px(nf.format(v)):'Total')],theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:1.2,lineColor:0,lineWidth:.15,textColor:0,halign:'right'},headStyles:{fillColor:[236,236,236],textColor:0,fontStyle:'bold'},footStyles:{fillColor:[255,227,220],textColor:0,fontStyle:'bold'}})}
    const H=doc.internal.pageSize.getHeight();doc.setFontSize(7);doc.setTextColor(90);doc.text(px('Édité le '+new Date().toLocaleDateString('fr-FR')),12,H-8)}
-  await dl.save({filename:etaName(P,sel).replace(/[^\w-]+/g,'-').toLowerCase()+'.pdf',data:new Uint8Array(doc.output('arraybuffer'))});
+  await dl.save({filename:etaName(P,sel).replace(/[^\w-]+/g,'-').toLowerCase()+'.pdf',data:pdfBytes(doc,sel==='fac'?'fac':'')});
  }catch(e){toast(e&&e.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}
  finally{btn.disabled=false;btn.textContent=t0}
 });
@@ -1488,7 +1515,7 @@ async function docPDF(fname,title,build,btn){if(!dl){toast('Le téléchargement 
   y+=24;doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(px(title),W/2,y,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(10.5);
   const P=(t,yy,o={})=>{const L=doc.splitTextToSize(px(t),W-32);doc.text(L,16,yy,o);return yy+L.length*5.2+2};
   build(doc,y+12,P,W);
-  await dl.save({filename:fname,data:new Uint8Array(doc.output('arraybuffer'))})}
+  await dl.save({filename:fname,data:pdfBytes(doc,'')})}
  catch(err){toast(err&&err.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}finally{btn.disabled=false;btn.textContent=t0}}
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'-').toLowerCase();
 $('#x-rec').addEventListener('click',e=>{const x=stcData();if(!x){toast('Choisissez le salarié et la date de sortie.');return}const d=cfg.dev||'FCFA',f=v=>nf.format(v)+' '+d;
@@ -1695,7 +1722,7 @@ $('#l-pdf').addEventListener('click',async e=>{const A=LOT.filter(x=>x.on);if(!A
  if(!dl){toast('Le téléchargement n\'est pas disponible ici.');return}
  const btn=e.currentTarget;btn.disabled=true;
  try{let doc=null,n=0;for(const x of A){btn.textContent='PDF '+(++n)+'/'+A.length+'…';lotCalc(x);doc=await slipPDF(x.i,x.id,doc)}
-  await dl.save({filename:'bulletins-'+$('#l-mois').value+'.pdf',data:new Uint8Array(doc.output('arraybuffer'))})}
+  await dl.save({filename:'bulletins-'+$('#l-mois').value+'.pdf',data:pdfBytes(doc,'')})}
  catch(err){toast(err&&err.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}
  finally{btn.disabled=false;btn.textContent='Tous les bulletins en PDF'}});
 $('#l-mois').value=today();
@@ -2092,8 +2119,8 @@ async function jBulPDF(du,au,A,btn){if(!A.length){toast('Aucun journalier payé 
    const yy=Math.max(doc.lastAutoTable.finalY,y+40)+3;
    doc.splitTextToSize(px('Arrêté à la somme nette de '+enLettres(r.net)+' francs CFA.'),Wd-2*L).slice(0,2).forEach((t,m)=>T(t,L,yy+m*4,{s:8.5,b:1}));
    T('Le travailleur (lu et approuvé)',225,y+4,{b:1,s:8.5});doc.rect(225,y+6,62,14);T('L\'employeur',225,y+26,{b:1,s:8.5});doc.rect(225,y+28,62,14);
-   const foot=[jEmpName(),jEmpAdr(),cfg.empMode!=='client'&&cfg.ninea?'NINEA '+cfg.ninea:''].filter(Boolean).join(' · ');if(foot)T(foot,Wd/2,203,{s:7,a:'center'})});
-  await dl.save({filename:'contrats-bulletins-journaliers-'+jWeek(du).replace('/','-S')+'.pdf',data:new Uint8Array(doc.output('arraybuffer'))})
+   const foot=[jEmpName(),jEmpAdr(),cfg.empMode!=='client'&&cfg.ninea?'NINEA '+cfg.ninea:''].filter(Boolean).join(' · ');if(foot&&!pdfFootOn(''))T(foot,Wd/2,203,{s:7,a:'center'})});
+  await dl.save({filename:'contrats-bulletins-journaliers-'+jWeek(du).replace('/','-S')+'.pdf',data:pdfBytes(doc,'')})
  }catch(err){toast(err&&err.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}finally{btn.disabled=false;btn.textContent=t0}}
 $('#jm-pdf').addEventListener('click',e=>{const{du,au,A}=jSel();jBulPDF(du,au,A,e.currentTarget)});
 /* journal de paie des journaliers (présentation de votre journal Excel) */
@@ -2163,10 +2190,10 @@ $('#jm-fac').addEventListener('click',e=>{if(!JM.length){const d0=$('#jm-du').va
   doc.setFont('helvetica','bolditalic');const lw=enLettres(nap);doc.text(doc.splitTextToSize(px(lw.charAt(0).toUpperCase()+lw.slice(1)+' FCFA'),W-44),W/2,y+5,{align:'center'});
   y+=24;if(mod){doc.setFont('helvetica','bolditalic');doc.setFontSize(11);const t=px('Modalité de paiement : '+mod);doc.text(t,22,y);doc.setLineWidth(.3);doc.line(22,y+1,22+doc.getTextWidth(t),y+1);y+=7}
   if(note){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.text(doc.splitTextToSize(px(note),W-44),22,y)}
-  doc.setDrawColor(0);doc.setLineWidth(.3);doc.line(16,H-26,W-50,H-26);doc.setTextColor(0);doc.setFontSize(7.5);
+  if(!pdfFootOn('fac')){doc.setDrawColor(0);doc.setLineWidth(.3);doc.line(16,H-26,W-50,H-26);doc.setTextColor(0);doc.setFontSize(7.5);
   const L1=[E.soc||cfg.soc,E.adr||cfg.adr].filter(Boolean).join(' - '),L2=[E.rc||cfg.rc?'RC : '+(E.rc||cfg.rc):'',E.ninea||cfg.ninea?'NINEA : '+(E.ninea||cfg.ninea):''].filter(Boolean).join(' - '),L3=E.tel||cfg.tel?'Tél : '+(E.tel||cfg.tel):'';
-  doc.setFont('helvetica','bold');doc.text(px(L1),18,H-21);doc.setFont('helvetica','normal');doc.text(px(L2),18,H-17);doc.text(px(L3),18,H-13);
-  await dl.save({filename:'facture-'+slug(no)+'-journaliers-'+jWeek(du).replace('/','-s')+'.pdf',data:new Uint8Array(doc.output('arraybuffer'))});toast('Facture '+no+' : '+f(ttc)+' TTC.')}
+  doc.setFont('helvetica','bold');doc.text(px(L1),18,H-21);doc.setFont('helvetica','normal');doc.text(px(L2),18,H-17);doc.text(px(L3),18,H-13)}
+  await dl.save({filename:'facture-'+slug(no)+'-journaliers-'+jWeek(du).replace('/','-s')+'.pdf',data:pdfBytes(doc,'fac')});toast('Facture '+no+' : '+f(ttc)+' TTC.')}
  catch(err){toast(err&&err.code==='declined'?'Téléchargement annulé.':'PDF impossible pour le moment.')}finally{btn.disabled=false;btn.textContent=t0}})()});
 
 $('#jm-ctr').addEventListener('click',e=>{const[du,au]=JMK.split('|'),A=JM.filter(x=>!x.gone&&(jTot(x,'jours')>0||!JM.some(y=>jTot(y,'jours')>0)));if(!A.length){toast('Aucun journalier.');return}const emp=jEmpName();
