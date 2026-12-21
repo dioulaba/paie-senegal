@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paie Sénégal – Guide d'utilisation simple</title>
+<style>
+:root{--v:#0f6e72;--f:#0b4f52;--c:#fbf3f0;--t:#222;--g:#5b6266}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--t);background:#fff}
+header{background:var(--f);color:#fff;padding:28px 20px}
+header h1{margin:0 0 6px;font-size:28px}
+header p{margin:0;color:#cfe6e8}
+header a{color:#fff}
+main{max-width:900px;margin:0 auto;padding:10px 20px 60px}
+h2{color:var(--f);border-bottom:2px solid #e3ecec;padding-bottom:6px;margin-top:44px}
+h3{margin:26px 0 6px}
+ol,ul{padding-left:24px}
+li{margin:4px 0}
+img{width:100%;border:1px solid #ddd;border-radius:8px;margin:10px 0 4px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.cap{font-size:13px;color:var(--g);margin:0 0 14px}
+.box{background:var(--c);border-left:4px solid var(--v);padding:12px 16px;border-radius:6px;margin:14px 0}
+.warn{background:#fff6dd;border-left-color:#d49b00}
+.btn{display:inline-block;background:var(--v);color:#fff;padding:1px 8px;border-radius:5px;font-size:14px;white-space:nowrap}
+.btn2{display:inline-block;border:1px solid #bbb;padding:0 8px;border-radius:5px;font-size:14px;white-space:nowrap}
+.tab{font-weight:600;color:var(--f)}
+table{border-collapse:collapse;width:100%;margin:10px 0}
+td,th{border:1px solid #e1e1e1;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f1f6f6}
+nav.toc{background:#f6f9f9;border:1px solid #e3ecec;border-radius:8px;padding:12px 20px;margin-top:22px}
+nav.toc a{color:var(--f)}
+@media print{header{background:#fff;color:#000}header p{color:#333}h2,h3{page-break-after:avoid;break-after:avoid}img{page-break-inside:avoid;box-shadow:none}nav.toc{display:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Paie Sénégal · Guide d'utilisation simple</h1>
+<p>Les étapes essentielles, dans l'ordre. Application : <a href="./">ouvrir l'application</a></p>
+</header>
+<main>
+
+<nav class="toc">
+<b>Sommaire</b>
+<ol>
+<li><a href="#s1">Avant de commencer</a></li>
+<li><a href="#s2">Paramètres (une seule fois)</a></li>
+<li><a href="#s3">Salariés mensuels</a></li>
+<li><a href="#s4">Paie du mois</a></li>
+<li><a href="#s5">États et déclarations</a></li>
+<li><a href="#s6">Journaliers : la paie de la semaine</a></li>
+<li><a href="#s7">Facture client de la semaine</a></li>
+<li><a href="#s8">Sauvegarde automatique</a></li>
+<li><a href="#s9">Problèmes fréquents</a></li>
+</ol>
+</nav>
+
+<h2 id="s1">1. Avant de commencer</h2>
+<ul>
+<li>Ouvrez l'application dans <b>Chrome, Edge ou Firefox</b>, sur ordinateur de préférence.</li>
+<li><b>Version de test :</b> vos données restent <b>dans votre navigateur, sur votre appareil</b>. Elles ne sont pas partagées avec les autres testeurs. Si vous changez d'ordinateur ou de navigateur, vous repartez de zéro.</li>
+<li>Tout en haut, choisissez le <b>client en cours</b>. Tout ce que vous faites ensuite concerne ce client. Le bouton <b>+ Nouveau client</b> en ajoute un.</li>
+<li>Des fichiers d'exemple (noms fictifs) sont dans le dossier <a href="https://github.com/paie-sn/paie-senegal/tree/main/exemples">exemples</a> pour vous entraîner.</li>
+</ul>
+<img src="guide/00-tableau-de-bord.jpg" alt="Tableau de bord">
+<p class="cap">Le tableau de bord : le client en cours en haut, les onglets numérotés dans l'ordre du travail.</p>
+
+<h2 id="s2">2. Paramètres (une seule fois)</h2>
+<p>Onglet <span class="tab">Paramètres</span>. Remplissez puis cliquez sur <b>Enregistrer les paramètres</b> en bas de page.</p>
+<ol>
+<li><b>Entreprise :</b> raison sociale, NINEA, adresse, n° IPRES et CSS, RC, téléphone, logo. Ces informations apparaissent sur les bulletins et les factures.</li>
+<li><b>Facturation client :</b> nom, adresse et NINEA du client, et la <b>marge de facturation</b> (ex. 10 %).</li>
+<li><b>Cotisations :</b> vérifiez le taux patronal <b>CSS accidents du travail</b> (ex. 3 %, selon le client).</li>
+<li><b>Journaliers :</b> <b>heures normales par jour</b> (ex. 6,67) et <b>arrondi du net</b> (ex. 100).</li>
+</ol>
+<img src="guide/01-parametres.jpg" alt="Paramètres">
+<p class="cap">Paramètres : entreprise, client, taux et règles des journaliers.</p>
+
+<h2 id="s3">3. Salariés mensuels</h2>
+<p>Onglet <span class="tab">2. Salariés</span>.</p>
+<ul>
+<li><b>Un par un :</b> remplissez la fiche à gauche puis enregistrez.</li>
+<li><b>Plusieurs à la fois :</b> cliquez sur <b>Télécharger le modèle Excel</b>, remplissez une ligne par salarié, puis <b>Importer depuis Excel</b>.</li>
+<li>Pour corriger un salarié : <b>Modifier</b>. Pour faire sa paie seule : <b>Faire la paie</b>.</li>
+</ul>
+<img src="guide/02-salaries.jpg" alt="Salariés">
+
+<h2 id="s4">4. Paie du mois</h2>
+<p>Onglet <span class="tab">3. Paie du mois</span>.</p>
+<ol>
+<li>Choisissez le <b>mois de paie</b>.</li>
+<li>Cliquez sur <span class="btn">Préparer les bulletins</span> : une ligne par salarié apparaît.</li>
+<li>Saisissez les variables du mois dans la grille (heures sup., absences, primes, avances…). Le net se recalcule tout seul.<br>
+<i>Ou</i> importez-les avec <b>Importer les variables (Excel)</b>, <i>ou</i> utilisez <b>Tout en un seul fichier Excel</b> (fiches + variables d'un coup).</li>
+<li>Cliquez sur <span class="btn2">Enregistrer tous les bulletins</span>.</li>
+<li>Cliquez sur <span class="btn2">Tous les bulletins en PDF</span> pour les imprimer.</li>
+</ol>
+<img src="guide/03-paie-du-mois.jpg" alt="Paie du mois">
+<p>Les bulletins enregistrés se retrouvent dans l'onglet <span class="tab">4. Bulletins</span> (consulter, réimprimer, corriger).</p>
+
+<h2 id="s5">5. États et déclarations</h2>
+<p>Onglet <span class="tab">5. États et déclarations</span>.</p>
+<ol>
+<li>Choisissez la <b>période</b> (mois, trimestre, année) et le <b>mois de référence</b>.</li>
+<li>Choisissez l'<b>état</b> : IPRES, CSS, IPM, VRS (DGID), livre de paie, état de paiement général, virements, paiements mobiles (Wave / OM), espèces, journal de paie, états annuels, facture client…</li>
+<li>Cliquez sur <span class="btn">Exporter en Excel</span> ou <span class="btn2">Exporter en PDF</span>.</li>
+</ol>
+<img src="guide/04-etats.jpg" alt="États">
+
+<h2 id="s6">6. Journaliers : la paie de la semaine</h2>
+<p>Onglet <span class="tab">3 bis. Journaliers</span>. Toujours dans cet ordre : <b>effectif → pointage → chaussures → enregistrer → documents</b>.</p>
+
+<h3>Étape A · Importer l'effectif (liste des journaliers)</h3>
+<ol>
+<li>Rubrique <b>1. Effectif des journaliers du client</b>.</li>
+<li><b>Importer l'effectif (Excel)</b> : choisissez le fichier effectif du client.</li>
+<li>Vérifiez la liste : taux horaire, sursalaire horaire, heures par jour, mode de paiement (Wave / OM).</li>
+</ol>
+<img src="guide/05-journaliers-effectif.jpg" alt="Effectif des journaliers">
+<div class="box">L'effectif peut contenir plus de personnes que le pointage : c'est normal. Seuls ceux qui ont des heures sont payés.</div>
+
+<h3>Étape B · Préparer la semaine et importer le pointage</h3>
+<ol>
+<li>Rubrique <b>2. Paie de la semaine</b> : indiquez <b>Du (lundi)</b> et <b>Au (dimanche)</b>.</li>
+<li>Cliquez sur <span class="btn">Préparer la semaine</span>.</li>
+<li><b>Importer le pointage (Excel)</b> : choisissez le pointage de la semaine. Le message indique combien de journaliers ont des heures, et signale les noms inconnus.</li>
+<li><b>Importer le suivi des chaussures</b> : l'application prend la ligne de la semaine (ex. « 2026-50 ») et rapproche les noms.</li>
+</ol>
+<img src="guide/06-journaliers-semaine.jpg" alt="Paie de la semaine">
+
+<h3>Étape C · Vérifier puis enregistrer</h3>
+<ol>
+<li>Contrôlez la grille : heures par jour, cantine, chaussures, net à payer. Vous pouvez corriger une case directement.</li>
+<li>Cliquez sur <span class="btn">Enregistrer la paie de la semaine</span>.</li>
+</ol>
+<img src="guide/08-grille.jpg" alt="Grille de la semaine">
+
+<h3>Étape D · Sortir les documents</h3>
+<table>
+<tr><th>Bouton</th><th>Ce que vous obtenez</th></tr>
+<tr><td>Contrats et bulletins (PDF)</td><td>Un bulletin par journalier payé (avec son contrat).</td></tr>
+<tr><td>Journal de paie (Excel)</td><td>Le journal complet de la semaine : brut, cotisations, net, marge, TVA, TTC.</td></tr>
+<tr><td>État de paiement (PDF)</td><td>Matricule, nom, prénom, net à payer, téléphone, opérateur OM / Wave.</td></tr>
+<tr><td>État de paiement OM / Wave (Excel)</td><td>Le même état en Excel, pour le paiement mobile.</td></tr>
+<tr><td>Contrats seuls (PDF)</td><td>Les contrats à faire signer avant la semaine.</td></tr>
+</table>
+
+<h3>Étape E · Retrouver les semaines passées</h3>
+<p>Rubrique <b>3. Relevés de paie des journaliers</b> : choisissez le <b>mois</b>. La liste des semaines payées s'affiche, avec les liens <b>Ouvrir</b>, <b>Contrats et bulletins</b>, <b>Journal</b>, <b>État de paiement</b>. Les boutons <b>Relevé des paies du mois</b> donnent le récapitulatif en PDF ou Excel.</p>
+<img src="guide/09-releves.jpg" alt="Relevés">
+
+<h2 id="s7">7. Facture client de la semaine</h2>
+<ol>
+<li>Dans <b>2. Paie de la semaine</b>, ouvrez <b>Facture client de la semaine</b> (cliquez sur le titre).</li>
+<li>Vérifiez le <b>n° de facture</b> (proposé automatiquement), la <b>date</b>, le <b>bon de commande (Vos Réf.)</b>, la modalité de paiement, l'avance éventuelle.</li>
+<li>Cliquez sur <span class="btn">Facture de la semaine (PDF)</span>. Si la semaine n'est pas encore préparée, l'application la prépare toute seule avec les dates indiquées.</li>
+</ol>
+<img src="guide/07-facture.jpg" alt="Facture">
+<p class="cap">La facture reprend : masse salariale + marge = total HT, TVA 18 %, total TTC, montant en lettres et mention du droit de timbre.</p>
+
+<h2 id="s8">8. Sauvegarde automatique</h2>
+<ul>
+<li>Pendant que vous travaillez, l'application enregistre un <b>brouillon toutes les 4 secondes</b> (grille de la semaine, paie du mois, bulletin en cours).</li>
+<li>Après une coupure de courant ou une fermeture du navigateur, rouvrez l'application : une <b>barre jaune</b> propose <b>Continuer</b> (reprendre où vous étiez) ou <b>Abandonner ce brouillon</b>.</li>
+<li>Le brouillon n'est pas une paie validée : pensez à cliquer sur <b>Enregistrer</b> à la fin.</li>
+</ul>
+
+<h2 id="s9">9. Problèmes fréquents</h2>
+<table>
+<tr><th>Problème</th><th>Solution</th></tr>
+<tr><td>« Noms inconnus » après l'import du pointage</td><td>La personne n'est pas dans l'effectif, ou son nom est écrit différemment. Corrigez l'effectif puis réimportez le pointage.</td></tr>
+<tr><td>Le sursalaire horaire n'est pas le bon</td><td>Vérifiez la colonne sursalaire dans l'effectif (ex. 419 ou 427 par jour) et les <b>heures par jour</b> dans Paramètres (ex. 6,67).</td></tr>
+<tr><td>Un total différent de votre journal</td><td>Vérifiez la marge (Paramètres), le taux CSS accidents du travail et la cantine de chaque journalier.</td></tr>
+<tr><td>Un bouton est grisé</td><td>Préparez d'abord la période (bouton <b>Préparer…</b>), puis enregistrez.</td></tr>
+<tr><td>Je ne vois pas la dernière mise à jour</td><td>Rechargez la page (touche <b>F5</b>, ou <b>Ctrl + F5</b>).</td></tr>
+<tr><td>Mes données ont disparu</td><td>Vous êtes sur un autre navigateur ou un autre appareil. En version de test, les données restent là où vous les avez saisies.</td></tr>
+</table>
+
+<div class="box warn"><b>Rappel :</b> les calculs suivent la législation sénégalaise telle que paramétrée. Faites valider les taux et les règles par votre expert-comptable avant tout usage réel.</div>
+
+</main>
+</body>
+</html>

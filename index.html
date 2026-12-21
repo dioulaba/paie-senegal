@@ -15,7 +15,7 @@ html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
-header{background:var(--hd);color:#fff;padding-block:18px}header #banner{color:#cfe6e8}header nav button{color:#fff;background:transparent}header nav button:focus-visible{outline-color:#fff}
+header{background:var(--hd);color:#fff;padding-block:18px}header #banner,header #drst{color:#cfe6e8}#gdl{font-size:13px;font-weight:400;color:#cfe6e8;margin-left:12px;vertical-align:middle}#gdl:hover{color:#fff}#drst{font-size:13px}header nav button{color:#fff;background:transparent}header nav button:focus-visible{outline-color:#fff}
 header .socw,.cbar_old{display:flex;gap:8px;align-items:center;color:#cfe6e8;margin-top:8px}header .socw select{width:auto;min-width:220px;max-width:70vw;padding:5px 8px;font-size:14px}
 .cbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:2px solid var(--acc);padding:8px max(5vw,16px);box-shadow:0 2px 6px rgba(0,0,0,.06)}.cbar .in{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.cbar label{font-weight:700;color:var(--acc);font-size:15px}.cbar select{width:auto;min-width:240px;max-width:80vw;margin:0;font-weight:600}
 ol.wf{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:14px 0 6px}ol.wf li{padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;color:var(--mut);background:var(--card)}ol.wf li.done{background:var(--acc2);color:var(--ink)}ol.wf li.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
@@ -178,7 +178,7 @@ body.pvo{overflow:hidden}
 </head>
 <body>
 <header class="band"><div class="in">
-  <div><h1>Paie Sénégal</h1><div id="banner" class="note">Connexion à l'enregistrement…</div><div id="drst" class="note"></div><div class="socw" id="who" hidden></div></div>
+  <div><h1>Paie Sénégal <a id="gdl" href="https://paie-sn.github.io/paie-senegal/guide.html" target="_blank" rel="noopener">Guide d'utilisation</a></h1><div id="banner" class="note">Connexion à l'enregistrement…</div><div id="drst" class="note"></div><div class="socw" id="who" hidden></div></div>
   <nav role="tablist">
     <button role="tab" data-t="acc" aria-selected="true">Tableau de bord</button>
     <button role="tab" data-t="cli" aria-selected="false">1. Clients</button>
@@ -415,7 +415,7 @@ body.pvo{overflow:hidden}
     <label style="min-width:170px">Du (lundi)<input id="jm-du" type="date"></label>
     <label style="min-width:170px">Au (dimanche)<input id="jm-au" type="date"></label>
     <button type="button" class="p" id="jm-prep">Préparer la semaine</button>
-    <label class="note" style="display:inline-block">Importer le pointage (Excel, un onglet par journalier)<input id="jm-xin" type="file" accept=".xlsx,.xls"></label>
+    <label class="note" style="display:inline-block">Importer le pointage (Excel)<input id="jm-xin" type="file" accept=".xlsx,.xls"></label>
     <button type="button" class="l" id="jm-xout" disabled>Modèle de pointage de la semaine</button>
     <label class="note" style="display:inline-block">Importer le suivi des chaussures (Excel, ligne de la semaine)<input id="jm-chin" type="file" accept=".xlsx,.xls"></label>
   </div>
